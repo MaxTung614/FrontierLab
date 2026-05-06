@@ -2,6 +2,8 @@ import React, { Suspense, lazy, useState } from 'react';
 import {
   Atom,
   ClipboardCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   Menu,
   X,
   Dna,
@@ -94,6 +96,7 @@ const CATEGORIES: {id: Category, label: string, icon: React.ReactNode}[] = [
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { 
     activeTab, 
     setActiveTab, 
@@ -177,28 +180,51 @@ export default function App() {
         </button>
       </div>
 
+      {/* Mobile Backdrop */}
+      {mobileMenuOpen && (
+        <button
+          aria-label="关闭侧边栏"
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-30 md:hidden"
+        />
+      )}
+
       {/* Sidebar Navigation */}
       <nav className={`
-        absolute md:static inset-0 z-40 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col w-64 transform transition-transform duration-300
+        fixed md:relative inset-y-0 left-0 z-40 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col
+        w-[86vw] max-w-[320px] ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'} md:max-w-none
+        transform transition-all duration-300
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
         {/* Sidebar Header */}
-        <div className="p-6 hidden md:flex items-center gap-3">
-          <div className="p-2.5 bg-slate-800 rounded-xl border border-slate-700 shadow-lg shadow-cyan-900/20 group">
-            <Atom className="text-cyan-400 group-hover:animate-spin-slow transition-transform" size={28} />
+        <div className={`p-4 hidden md:flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} gap-3`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2.5 bg-slate-800 rounded-xl border border-slate-700 shadow-lg shadow-cyan-900/20 group">
+              <Atom className="text-cyan-400 group-hover:animate-spin-slow transition-transform" size={24} />
+            </div>
+            <div className={sidebarCollapsed ? 'md:hidden' : ''}>
+                <h1 className="font-extrabold text-xl text-white tracking-wider leading-none uppercase">Frontier<span className="text-cyan-400">Lab</span></h1>
+                <div className="text-xs text-cyan-500 font-mono mt-1 tracking-widest uppercase opacity-80">前沿实验室</div>
+            </div>
           </div>
-          <div>
-            <h1 className="font-extrabold text-xl text-white tracking-wider leading-none uppercase">Frontier<span className="text-cyan-400">Lab</span></h1>
-            <div className="text-xs text-cyan-500 font-mono mt-1 tracking-widest uppercase opacity-80">前沿实验室</div>
+          <div className="p-2.5 bg-slate-800 rounded-xl border border-slate-700 shadow-lg shadow-cyan-900/20 group">
+            <button
+              aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              className="text-slate-300 hover:text-white transition-colors"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            </button>
           </div>
         </div>
 
         {/* Category Switcher Tabs */}
-        <div className="px-4 mb-4 mt-2 md:mt-0">
-          <div className="bg-slate-800/60 p-1 rounded-xl flex gap-1 border border-slate-700/50 overflow-x-auto no-scrollbar">
+        <div className={`px-3 mb-4 mt-2 md:mt-0 ${sidebarCollapsed ? 'md:px-2' : 'md:px-4'}`}>
+          <div className={`bg-slate-800/60 p-1 rounded-xl flex ${sidebarCollapsed ? 'md:flex-col md:gap-2' : 'gap-1'} border border-slate-700/50 overflow-x-auto no-scrollbar`}>
              {CATEGORIES.map(cat => (
                <button
                  key={cat.id}
+                 title={cat.label}
                  onClick={() => handleCategoryChange(cat.id)}
                  className={`flex-none flex flex-col items-center justify-center p-2 min-w-[50px] rounded-lg text-xs font-bold transition-all duration-300 relative overflow-hidden ${
                    activeCategory === cat.id 
@@ -207,7 +233,7 @@ export default function App() {
                  }`}
                >
                  <div className={`mb-1 transition-colors ${activeCategory === cat.id ? 'text-cyan-400' : 'text-slate-500'}`}>{cat.icon}</div>
-                 <span className="scale-90">{cat.label}</span>
+                 <span className={`scale-90 ${sidebarCollapsed ? 'md:hidden' : ''}`}>{cat.label}</span>
                  {activeCategory === cat.id && <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-cyan-500"></div>}
                </button>
              ))}
@@ -215,8 +241,8 @@ export default function App() {
         </div>
         
         {/* Topic List */}
-        <div className="flex-1 overflow-y-auto py-2 px-3 space-y-2 custom-scrollbar">
-          <div className="px-2 mb-2 text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2 animate-in fade-in slide-in-from-left-2 opacity-70">
+        <div className={`flex-1 overflow-y-auto py-2 ${sidebarCollapsed ? 'px-2' : 'px-3'} space-y-2 custom-scrollbar`}>
+          <div className={`px-2 mb-2 text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2 animate-in fade-in slide-in-from-left-2 opacity-70 ${sidebarCollapsed ? 'md:hidden' : ''}`}>
               <span className="w-1 h-1 rounded-full bg-cyan-500"></span>
               领域: {CATEGORIES.find(c => c.id === activeCategory)?.label}
           </div>
@@ -224,8 +250,9 @@ export default function App() {
           {TOPICS.filter(t => t.category === activeCategory).map(topic => (
             <button
               key={topic.id}
+              title={topic.name}
               onClick={() => { setActiveTab(topic.id); setMobileMenuOpen(false); }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all group relative overflow-hidden animate-in zoom-in-95 duration-200 ${
+              className={`w-full flex items-center gap-3 ${sidebarCollapsed ? 'md:justify-center md:gap-0' : ''} px-3 py-3 rounded-xl text-sm font-medium transition-all group relative overflow-hidden animate-in zoom-in-95 duration-200 ${
                 activeTab === topic.id 
                   ? `bg-slate-800 text-white shadow-lg shadow-black/20 ring-1 ring-inset ${topic.color.replace('text', 'ring')} ring-opacity-20` 
                   : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
@@ -234,10 +261,10 @@ export default function App() {
               <span className={`relative z-10 flex-shrink-0 ${activeTab === topic.id ? topic.color : 'text-slate-500 group-hover:text-slate-300'}`}>
                 {topic.icon}
               </span>
-              <span className="relative z-10 flex-1 text-left line-clamp-1">
+              <span className={`relative z-10 flex-1 text-left line-clamp-1 ${sidebarCollapsed ? 'md:hidden' : ''}`}>
                 {topic.name}
               </span>
-              {activeTab === topic.id && <div className={`ml-auto w-1.5 h-1.5 flex-shrink-0 rounded-full ${topic.color.replace('text', 'bg')} shadow-[0_0_8px_currentColor] z-10`}></div>}
+              {activeTab === topic.id && <div className={`ml-auto w-1.5 h-1.5 flex-shrink-0 rounded-full ${topic.color.replace('text', 'bg')} shadow-[0_0_8px_currentColor] z-10 ${sidebarCollapsed ? 'md:hidden' : ''}`}></div>}
             </button>
           ))}
           
@@ -249,7 +276,7 @@ export default function App() {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-800">
+        <div className={`p-4 border-t border-slate-800 ${sidebarCollapsed ? 'md:hidden' : ''}`}>
            <div className="bg-slate-950 rounded-lg p-3 border border-slate-800">
               <p className="text-xs text-slate-500 leading-relaxed text-center italic">
                  "Imagination is more important than knowledge."
