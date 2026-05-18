@@ -191,7 +191,7 @@ export default function App() {
 
       {/* Sidebar Navigation */}
       <nav className={`
-        fixed md:relative inset-y-0 left-0 z-40 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col
+        fixed md:relative left-0 top-16 bottom-0 md:top-0 z-40 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col
         w-[86vw] max-w-[320px] ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'} md:max-w-none
         transform transition-all duration-300
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
