@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Atom,
   ClipboardCheck,
@@ -97,6 +97,8 @@ const CATEGORIES: {id: Category, label: string, icon: React.ReactNode}[] = [
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(256);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const { 
     activeTab, 
     setActiveTab, 
@@ -138,6 +140,26 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    if (!isResizingSidebar) return;
+
+    const onMove = (e: MouseEvent) => {
+      const nextWidth = Math.max(220, Math.min(420, e.clientX));
+      setSidebarWidth(nextWidth);
+    };
+    const onUp = () => setIsResizingSidebar(false);
+
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+
+    return () => {
+      document.body.style.userSelect = '';
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isResizingSidebar]);
+
   if (showIntro) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
@@ -170,7 +192,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-cyan-500 selection:text-black flex flex-col md:flex-row overflow-hidden text-pretty">
       
       {/* Mobile Header */}
-      <div className="md:hidden flex items-center justify-between p-4 bg-slate-900 border-b border-slate-800 z-50">
+      <div className="md:hidden fixed top-0 left-0 right-0 flex items-center justify-between p-4 bg-slate-900 border-b border-slate-800 z-50">
         <div className="flex items-center gap-2">
           <Atom className="text-cyan-400" size={24} />
           <span className="font-bold text-white tracking-wider uppercase">Frontier<span className="text-cyan-400">Lab</span></span>
@@ -192,13 +214,15 @@ export default function App() {
       {/* Sidebar Navigation */}
       <nav className={`
         fixed md:relative left-0 top-16 bottom-0 md:top-0 z-40 bg-slate-900 border-r border-slate-800 flex-shrink-0 flex flex-col
-        w-[86vw] max-w-[320px] ${sidebarCollapsed ? 'md:w-20' : 'md:w-64'} md:max-w-none
+        w-[86vw] max-w-[320px] ${sidebarCollapsed ? 'md:w-20' : 'md:w-[var(--sidebar-w)]'} md:max-w-none
         transform transition-all duration-300
         ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-      `}>
+      `}
+      style={{ ['--sidebar-w' as string]: `${sidebarWidth}px` }}
+      >
         {/* Sidebar Header */}
-        <div className={`p-4 hidden md:flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} gap-3`}>
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="p-4 hidden md:block relative">
+          <div className={`flex items-center gap-3 min-w-0 ${sidebarCollapsed ? 'justify-center' : 'pr-12'}`}>
             <div className="p-2.5 bg-slate-800 rounded-xl border border-slate-700 shadow-lg shadow-cyan-900/20 group">
               <Atom className="text-cyan-400 group-hover:animate-spin-slow transition-transform" size={24} />
             </div>
@@ -207,16 +231,16 @@ export default function App() {
                 <div className="text-xs text-cyan-500 font-mono mt-1 tracking-widest uppercase opacity-80">前沿实验室</div>
             </div>
           </div>
-          <div className="p-2.5 bg-slate-800 rounded-xl border border-slate-700 shadow-lg shadow-cyan-900/20 group">
-            <button
-              aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
-              onClick={() => setSidebarCollapsed((v) => !v)}
-              className="text-slate-300 hover:text-white transition-colors"
-            >
-              {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            </button>
-          </div>
         </div>
+
+        {/* Desktop floating collapse button */}
+        <button
+          aria-label={sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'}
+          onClick={() => setSidebarCollapsed((v) => !v)}
+          className="hidden md:flex items-center justify-center absolute -right-3 top-5 z-50 w-7 h-7 rounded-full bg-slate-800 border border-slate-600 text-slate-200 shadow-lg hover:bg-slate-700 hover:text-white transition-colors"
+        >
+          {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+        </button>
 
         {/* Category Switcher Tabs */}
         <div className={`px-3 mb-4 mt-2 md:mt-0 ${sidebarCollapsed ? 'md:px-2' : 'md:px-4'}`}>
@@ -283,10 +307,21 @@ export default function App() {
               </p>
            </div>
         </div>
+
+        {/* Desktop resize handle */}
+        {!sidebarCollapsed && (
+          <button
+            aria-label="调整侧栏宽度"
+            onMouseDown={() => setIsResizingSidebar(true)}
+            className={`hidden md:block absolute top-0 -right-1 h-full w-2 cursor-col-resize bg-transparent hover:bg-cyan-500/30 ${
+              isResizingSidebar ? 'bg-cyan-500/40' : ''
+            }`}
+          />
+        )}
       </nav>
 
       {/* Main Content Area */}
-      <main className="flex-1 relative overflow-y-auto overflow-x-hidden bg-slate-950">
+      <main className="flex-1 relative overflow-y-auto overflow-x-hidden bg-slate-950 mt-16 md:mt-0">
         {/* Background Effects */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black pointer-events-none"></div>
         <div className="absolute inset-0 opacity-20 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] pointer-events-none mix-blend-overlay"></div>
