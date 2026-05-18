@@ -185,7 +185,7 @@ export default function App() {
         <button
           aria-label="关闭侧边栏"
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 bg-black/50 backdrop-blur-[1px] z-30 md:hidden"
+          className="fixed inset-x-0 top-16 bottom-0 bg-black/50 backdrop-blur-[1px] z-30 md:hidden"
         />
       )}
 
